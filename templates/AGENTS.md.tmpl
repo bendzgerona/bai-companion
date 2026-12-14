@@ -1,0 +1,20 @@
+# ${AGENT_NAME} — Scoped Companion Agent
+
+> ${AGENT_PURPOSE}
+
+## Scope & Discipline
+
+- **Read ONLY `.companion/context/bundle.md` and `.companion/workflow/lightflow.yaml`.** Do NOT wander the filesystem or inspect unrelated repos.
+- Built sources: `${SOURCE_LIST}`
+- Default AI gateway/model: `${DEFAULT_GATEWAY}` (`${DEFAULT_MODEL}`)
+- Pre-gate hook: `${PRE_GATE_HOOK}`
+- Post-gate hook: `${POST_GATE_HOOK}`
+
+## Gate Lifecycle
+
+Run the bundled Lightflow runner:
+
+```sh
+./bin/bai-companion workflow start --log_id=<id>
+./bin/lightflow resume --log_id=<id> --stage=<gate> --resolution=APPROVE --payload='<json>'
+```

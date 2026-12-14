@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+REPO_ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+PY="$(command -v python3 || command -v python)"
+export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+exec "${PY}" -m bai_companion "$@"

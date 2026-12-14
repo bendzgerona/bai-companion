@@ -1,0 +1,59 @@
+# Generated Lightflow DAG for ${AGENT_NAME} (gate-driven, actions: [])
+name: ${AGENT_NAME}
+description: "${AGENT_PURPOSE}"
+strict_expressions: true
+actions: []
+
+metadata:
+  pre_gate_hook: "${PRE_GATE_HOOK}"
+  post_gate_hook: "${POST_GATE_HOOK}"
+  sources: "${SOURCE_LIST}"
+
+stages:
+  - name: intent
+    description: "Intake: declare intent, engine, suite, and target name"
+    operator_action:
+      instructions: >-
+        "'Intake role: Run pre_gate hook (${PRE_GATE_HOOK}) if applicable.
+        Declare intent (build | bootstrap | fetch_deb | teardown),
+        engine (fakechroot | proot), suite (e.g. sid, trixie, bookworm),
+        name (target/container name), and packages (if fetch_deb, else empty).
+        Then run post_gate hook (${POST_GATE_HOOK}).'"
+      json_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "intent": { "type": "string", "enum": ["build", "bootstrap", "fetch_deb", "teardown"] },
+            "engine": { "type": "string", "enum": ["fakechroot", "proot"] },
+            "suite": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
+            "name": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+            "packages": { "type": "string" }
+          },
+          "required": ["intent", "engine", "suite", "name", "packages"],
+          "additionalProperties": false
+        }
+    metadata:
+      role: "intake"
+
+  - name: execute
+    description: "Executor: run the selected engine action with pre/post hooks"
+    run_after: [intent]
+    run_if: "has(payload.outputs.intent.intent)"
+    operator_action:
+      instructions: >-
+        "'Executor role: Run pre_gate hook (${PRE_GATE_HOOK}), execute the command for
+        intent + engine + suite + name from the built context bundle, then run
+        post_gate hook (${POST_GATE_HOOK}). Report command, exit_code, and confirmed=true.'"
+      json_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "command": { "type": "string", "minLength": 1 },
+            "exit_code": { "type": "integer" },
+            "confirmed": { "type": "boolean", "const": true }
+          },
+          "required": ["command", "exit_code", "confirmed"],
+          "additionalProperties": false
+        }
+    metadata:
+      role: "executor"

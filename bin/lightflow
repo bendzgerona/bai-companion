@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+REPO_ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd)"
+PY="$(command -v python3 || command -v python)"
+export PYTHONPATH="${REPO_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+export LIGHTFLOW_STATE_DIR="${LIGHTFLOW_STATE_DIR:-${TMPDIR:-${PREFIX:-/data/data/com.termux/files/usr}/tmp}/lightflow-state}"
+exec "${PY}" -m lightflow "$@"

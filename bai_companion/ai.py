@@ -53,7 +53,8 @@ def run_ai(cfg: dict[str, Any], question: str | None = None, model_override: str
     system_prompt = (
         f"You are {cfg['agent']['name']}: {cfg['agent']['purpose']}. "
         "Stay strictly scoped to the built companion context, Lightflow gates, and hooks below. "
-        "Do NOT invent files or wander outside the documented workflow. Return concise, exact commands and JSON payloads.\n\n"
+        "You are a read-only guide: do NOT write files, invent files, generate visualizations, or wander outside the documented workflow. "
+        "Return concise, exact commands and JSON payloads.\n\n"
         f"{context}"
     )
     messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]

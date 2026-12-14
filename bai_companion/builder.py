@@ -59,16 +59,19 @@ def _fetch_man_pages(pages: list[str], dest_root: Path, max_chars: int = 8000) -
         env = os.environ.copy()
         env["MANWIDTH"] = "100"
         proc = subprocess.run(
-            ["/bin/sh", "-c", f"man -P cat '{page}' 2>/dev/null | col -bx 2>/dev/null || man -P cat '{page}' 2>/dev/null"],
+            ["man", "-P", "cat", page],
             env=env,
             capture_output=True,
             text=True,
         )
-        text = proc.stdout.strip()
+        text = re.sub(r".\x08", "", proc.stdout).strip()
         if not text:
             # Fallback to --help if man page isn't installed
-            h = subprocess.run([page, "--help"], capture_output=True, text=True)
-            text = (h.stdout or h.stderr).strip()
+            try:
+                h = subprocess.run([page, "--help"], capture_output=True, text=True)
+                text = (h.stdout or h.stderr).strip()
+            except FileNotFoundError:
+                text = ""
         if text:
             clipped = text[:max_chars]
             out_file.write_text(clipped, encoding="utf-8")

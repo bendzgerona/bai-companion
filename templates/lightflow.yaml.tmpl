@@ -1,4 +1,4 @@
-# Generated Lightflow DAG for ${AGENT_NAME} (gate-driven, actions: [])
+# Generated Lightflow DAG for ${AGENT_NAME} (OS-agnostic, gate-driven, actions: [])
 name: ${AGENT_NAME}
 description: "${AGENT_PURPOSE}"
 strict_expressions: true
@@ -11,39 +11,64 @@ metadata:
 
 stages:
   - name: intent
-    description: "Intake: declare intent, engine, suite, and target name"
+    description: "Intake: declare intent, target, and parameters"
     operator_action:
       instructions: >-
         "'Intake role: Run pre_gate hook (${PRE_GATE_HOOK}) if applicable.
-        Declare intent (build | bootstrap | fetch_deb | teardown),
-        engine (fakechroot | proot), suite (e.g. sid, trixie, bookworm),
-        name (target/container name), and packages (if fetch_deb, else empty).
+        Declare intent (build | run | verify | teardown), target (name/path),
+        and params (JSON string or key=value pairs).
         Then run post_gate hook (${POST_GATE_HOOK}).'"
       json_schema: |
         {
           "type": "object",
           "properties": {
-            "intent": { "type": "string", "enum": ["build", "bootstrap", "fetch_deb", "teardown"] },
-            "engine": { "type": "string", "enum": ["fakechroot", "proot"] },
-            "suite": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
-            "name": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
-            "packages": { "type": "string" }
+            "intent": { "type": "string", "enum": ["build", "run", "verify", "teardown"] },
+            "target": { "type": "string", "minLength": 1 },
+            "params": { "type": "string" }
           },
-          "required": ["intent", "engine", "suite", "name", "packages"],
+          "required": ["intent", "target", "params"],
           "additionalProperties": false
         }
     metadata:
       role: "intake"
 
-  - name: execute
-    description: "Executor: run the selected engine action with pre/post hooks"
+  - name: build
+    description: "Builder: run the project build step before execution"
     run_after: [intent]
-    run_if: "has(payload.outputs.intent.intent)"
+    run_if: >-
+      has(payload.outputs.intent.intent) &&
+      (payload.outputs.intent.intent == 'build' || payload.outputs.intent.intent == 'run')
     operator_action:
       instructions: >-
-        "'Executor role: Run pre_gate hook (${PRE_GATE_HOOK}), execute the command for
-        intent + engine + suite + name from the built context bundle, then run
-        post_gate hook (${POST_GATE_HOOK}). Report command, exit_code, and confirmed=true.'"
+        "'Builder role: Run pre_gate hook (${PRE_GATE_HOOK}), execute the build step
+        documented in .companion/context/bundle.md for target, then run
+        post_gate hook (${POST_GATE_HOOK}). Report command, exit_code, and artifact.'"
+      json_schema: |
+        {
+          "type": "object",
+          "properties": {
+            "command": { "type": "string", "minLength": 1 },
+            "exit_code": { "type": "integer" },
+            "artifact": { "type": "string", "minLength": 1 },
+            "confirmed": { "type": "boolean", "const": true }
+          },
+          "required": ["command", "exit_code", "artifact", "confirmed"],
+          "additionalProperties": false
+        }
+    metadata:
+      role: "builder"
+
+  - name: execute
+    description: "Executor: run or verify the target action"
+    run_after: [build]
+    run_if: >-
+      has(payload.outputs.intent.intent) &&
+      payload.outputs.intent.intent != 'build'
+    operator_action:
+      instructions: >-
+        "'Executor role: Run pre_gate hook (${PRE_GATE_HOOK}), execute the requested
+        command from .companion/context/bundle.md, then run post_gate hook (${POST_GATE_HOOK}).
+        Report command, exit_code, and confirmed=true.'"
       json_schema: |
         {
           "type": "object",

@@ -1,0 +1,28 @@
+# bai-companion configuration — single source of truth for a scoped companion agent
+
+[agent]
+name = "fakechroot-debootstrap"
+purpose = "Termux glibc fakechroot + proot Debian bootstrap companion"
+gateway = "https://api.kilo.ai/api/gateway/chat/completions"
+model = "kilo-auto/free"
+
+[sources]
+# Docs repos shallow-cloned into .companion/sources/git/<name>
+git_repos = [
+  { name = "fakechroot-termux-debootstrap", url = "https://github.com/bendzgerona/fakechroot-termux-debootstrap", include = ["README.md", "AGENTS.md", "workflow/lightflow.yaml"] }
+]
+
+# Local man pages dumped into .companion/sources/man/<page>.txt
+man_pages = ["debootstrap"]
+
+# Context7 library docs fetched/cached into .companion/sources/ctx7/
+ctx7 = [
+  { library = "/termux/termux-packages", query = "glibc packages", max_chars = 4000 }
+]
+
+[hooks]
+# Shell hooks executed around the build & gate lifecycle (optional)
+pre_build = ""
+post_build = "echo '[hook:post_build] companion context ready'"
+pre_gate = "echo '[hook:pre_gate] validating gate preconditions'"
+post_gate = "echo '[hook:post_gate] gate completed'"
